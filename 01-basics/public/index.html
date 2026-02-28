@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTTP Authentication Basics</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        button { padding: 8px 16px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 3px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        input { padding: 8px; margin: 5px; border: 1px solid #ddd; border-radius: 3px; }
+        .response { background: #f8f9fa; padding: 10px; margin: 10px 0; border-radius: 3px; }
+        .error { background: #f8d7da; color: #721c24; }
+        .success { background: #d4edda; color: #155724; }
+    </style>
+</head>
+<body>
+    <h1>HTTP Authentication Learning Lab</h1>
+    
+    <div class="section">
+        <h2>1. Session-Based Authentication</h2>
+        <div>
+            <input type="text" id="username" placeholder="Username" value="alice">
+            <input type="password" id="password" placeholder="Password" value="secret">
+            <button onclick="login()">Login</button>
+            <button onclick="logout()">Logout</button>
+            <button onclick="checkStatus()">Check Status</button>
+        </div>
+        <button onclick="getProfile()">Get Profile (Session Protected)</button>
+        <div id="sessionResponse" class="response"></div>
+    </div>
+
+    <div class="section">
+        <h2>2. HTTP Basic Authentication</h2>
+        <p>This will prompt for credentials in your browser.</p>
+        <button onclick="getBasicProtected()">Access Basic Auth Protected Route</button>
+        <div id="basicResponse" class="response"></div>
+    </div>
+
+    <div class="section">
+        <h2>3. Manual Basic Auth</h2>
+        <div>
+            <input type="text" id="basicUser" placeholder="Username" value="bob">
+            <input type="password" id="basicPass" placeholder="Password" value="test123">
+            <button onclick="manualBasicAuth()">Send Basic Auth Header</button>
+        </div>
+        <div id="manualBasicResponse" class="response"></div>
+    </div>
+
+    <div class="section">
+        <h2>Learning Notes</h2>
+        <ul>
+            <li><strong>Session Auth:</strong> Server stores session data, sends session ID via cookie</li>
+            <li><strong>Basic Auth:</strong> Username:password encoded in Base64, sent in Authorization header</li>
+            <li><strong>Security:</strong> Basic Auth should only be used over HTTPS in production</li>
+            <li><strong>Sessions:</strong> Stateful, good for traditional web apps</li>
+        </ul>
+    </div>
+
+    <script>
+        function displayResponse(elementId, data, isError = false) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = JSON.stringify(data, null, 2);
+            element.className = `response ${isError ? 'error' : 'success'}`;
+        }
+
+        async function login() {
+            try {
+                const response = await fetch('/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: document.getElementById('username').value,
+                        password: document.getElementById('password').value
+                    })
+                });
+                const data = await response.json();
+                displayResponse('sessionResponse', data, !response.ok);
+            } catch (error) {
+                displayResponse('sessionResponse', { error: error.message }, true);
+            }
+        }
+
+        async function logout() {
+            try {
+                const response = await fetch('/logout', { method: 'POST' });
+                const data = await response.json();
+                displayResponse('sessionResponse', data);
+            } catch (error) {
+                displayResponse('sessionResponse', { error: error.message }, true);
+            }
+        }
+
+        async function checkStatus() {
+            try {
+                const response = await fetch('/status');
+                const data = await response.json();
+                displayResponse('sessionResponse', data);
+            } catch (error) {
+                displayResponse('sessionResponse', { error: error.message }, true);
+            }
+        }
+
+        async function getProfile() {
+            try {
+                const response = await fetch('/profile');
+                const data = await response.json();
+                displayResponse('sessionResponse', data, !response.ok);
+            } catch (error) {
+                displayResponse('sessionResponse', { error: error.message }, true);
+            }
+        }
+
+        async function getBasicProtected() {
+            try {
+                const response = await fetch('/basic-protected');
+                const data = await response.json();
+                displayResponse('basicResponse', data, !response.ok);
+            } catch (error) {
+                displayResponse('basicResponse', { error: error.message }, true);
+            }
+        }
+
+        async function manualBasicAuth() {
+            const username = document.getElementById('basicUser').value;
+            const password = document.getElementById('basicPass').value;
+            const credentials = btoa(`${username}:${password}`);
+            
+            try {
+                const response = await fetch('/basic-protected', {
+                    headers: {
+                        'Authorization': `Basic ${credentials}`
+                    }
+                });
+                const data = await response.json();
+                displayResponse('manualBasicResponse', data, !response.ok);
+            } catch (error) {
+                displayResponse('manualBasicResponse', { error: error.message }, true);
+            }
+        }
+    </script>
+</body>
+</html>
